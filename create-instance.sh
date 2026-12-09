@@ -18,6 +18,7 @@ OCPUS="${OCPUS:-4}"
 MEMORY_GB="${MEMORY_GB:-24}"
 BOOT_GB="${BOOT_GB:-50}"
 AVAILABILITY_DOMAINS="${AVAILABILITY_DOMAINS:-}"
+IMAGE_ID="${IMAGE_ID:-}"
 RETRY_SECONDS="${RETRY_SECONDS:-60}"
 MAX_RUNTIME_SECONDS="${MAX_RUNTIME_SECONDS:-0}"
 NTFY_TOPIC="${NTFY_TOPIC:-}"
@@ -51,7 +52,7 @@ if ! command -v oci >/dev/null 2>&1; then
   exit 1
 fi
 
-for var_name in COMPARTMENT_ID SUBNET_ID IMAGE_ID SSH_PUBKEY_FILE; do
+for var_name in COMPARTMENT_ID SUBNET_ID SSH_PUBKEY_FILE; do
   if [[ -z "${!var_name:-}" ]]; then
     log "ERROR: Required variable '$var_name' is empty (set it in $CONFIG_FILE or the environment)"
     exit 1
@@ -109,6 +110,66 @@ fi
 if (( ${#AD_LIST[@]} == 0 )); then
   log "ERROR: No availability domains found."
   exit 1
+fi
+
+# Auto-detect newest Canonical Ubuntu 24.04 aarch64 image if IMAGE_ID is empty
+if [[ -z "$IMAGE_ID" ]]; then
+  if ! command -v python3 >/dev/null 2>&1; then
+    log "ERROR: 'python3' not found in PATH (required to auto-detect IMAGE_ID)."
+    exit 1
+  fi
+  log "IMAGE_ID is empty; looking up newest Canonical Ubuntu 24.04 aarch64 image..."
+  img_output="$(oci compute image list \
+    --compartment-id "$COMPARTMENT_ID" \
+    --operating-system 'Canonical Ubuntu' \
+    --operating-system-version '24.04' \
+    --shape VM.Standard.A1.Flex \
+    --sort-by TIMECREATED \
+    --sort-order DESC \
+    --all \
+    --query 'data[].{id:id,name:"display-name"}' \
+    --output json 2>&1)"
+  img_rc=$?
+  if (( img_rc != 0 )); then
+    log "ERROR: Failed to list Ubuntu 24.04 aarch64 images:"
+    log "$img_output"
+    exit 1
+  fi
+  parsed_img="$(printf '%s\n' "$img_output" | python3 -c '
+import json, sys
+try:
+    items = json.load(sys.stdin)
+except Exception as e:
+    print(f"JSON parse error: {e}", file=sys.stderr)
+    sys.exit(1)
+if not isinstance(items, list):
+    print("Unexpected JSON structure (expected list)", file=sys.stderr)
+    sys.exit(1)
+aarch64 = [i for i in items if isinstance(i, dict) and "aarch64" in (i.get("name") or "") and i.get("id")]
+non_minimal = [i for i in aarch64 if "Minimal" not in i["name"]]
+chosen = non_minimal[0] if non_minimal else (aarch64[0] if aarch64 else None)
+if not chosen:
+    print("No matching aarch64 image found", file=sys.stderr)
+    sys.exit(1)
+print(chosen["id"])
+print(chosen["name"])
+' 2>&1)"
+  parse_rc=$?
+  if (( parse_rc != 0 )); then
+    log "ERROR: Could not find a matching Canonical Ubuntu 24.04 aarch64 image:"
+    log "$parsed_img"
+    log "$img_output"
+    exit 1
+  fi
+  mapfile -t img_lines <<< "$parsed_img"
+  IMAGE_ID="${img_lines[0]:-}"
+  IMAGE_NAME="${img_lines[1]:-}"
+  if [[ -z "$IMAGE_ID" ]]; then
+    log "ERROR: Auto-detected IMAGE_ID is empty:"
+    log "$img_output"
+    exit 1
+  fi
+  log "Auto-detected image: $IMAGE_NAME ($IMAGE_ID)"
 fi
 
 log "Starting A1 instance grabber for '$DISPLAY_NAME' (${OCPUS} OCPU, ${MEMORY_GB} GB RAM, ${BOOT_GB} GB boot)."

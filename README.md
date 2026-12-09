@@ -16,17 +16,14 @@ In the OCI Console, open **Profile (top-right) > My profile > API keys > Add API
 ### 2. Get a public subnet OCID
 In the OCI Console, go to **Networking > Virtual Cloud Networks**. If you do not already have a VCN, click **Start VCN Wizard > Create VCN with Internet Connectivity** and complete the wizard. Open your VCN, go to **Subnets**, and copy the **OCID** of the **public subnet**.
 
-### 3. Get the Ubuntu ARM64 image OCID
-Find the image OCID for **Canonical Ubuntu 24.04 Minimal aarch64** in your home region via **Compute > Images** (or the official [Oracle Cloud Images list](https://docs.oracle.com/en-us/iaas/images/)). Make sure it is an **aarch64** (ARM64) image.
-
-### 4. Generate an SSH key pair
+### 3. Generate an SSH key pair
 On Windows (Command Prompt):
 ```cmd
 ssh-keygen -t ed25519 -f %USERPROFILE%\.ssh\oracle_a1
 ```
 Keep the private key (`%USERPROFILE%\.ssh\oracle_a1`) safe—you will use it to SSH into your VM once it is created. The `.pub` file is what you upload as a secret below.
 
-### 5. Add repository secrets (and optional variables)
+### 4. Add repository secrets (and optional variables)
 Push this repo to a **public** GitHub repository, then add the following secrets under **Settings > Secrets and variables > Actions > Secrets** (or using the [GitHub CLI](https://cli.github.com/)):
 
 | Secret | Value |
@@ -37,8 +34,8 @@ Push this repo to a **public** GitHub repository, then add the following secrets
 | `OCI_REGION` | `region` from the preview (e.g. `ap-singapore-1`) |
 | `OCI_PRIVATE_KEY` | Full contents of your downloaded `.pem` private key |
 | `OCI_SUBNET_ID` | Public subnet OCID from step 2 |
-| `OCI_IMAGE_ID` | `Canonical Ubuntu 24.04 Minimal aarch64` image OCID from step 3 |
 | `SSH_PUBLIC_KEY` | Contents of `%USERPROFILE%\.ssh\oracle_a1.pub` |
+| `OCI_IMAGE_ID` | *(Optional)* Override the OS image OCID (auto-detected if omitted: newest Canonical Ubuntu 24.04 aarch64) |
 | `NTFY_TOPIC` | *(Optional)* Your [ntfy.sh](https://ntfy.sh) topic name for phone alerts |
 
 Example commands using `gh`:
@@ -49,7 +46,6 @@ gh secret set OCI_TENANCY_OCID
 gh secret set OCI_REGION
 gh secret set OCI_PRIVATE_KEY < path\to\key.pem
 gh secret set OCI_SUBNET_ID
-gh secret set OCI_IMAGE_ID
 gh secret set SSH_PUBLIC_KEY < %USERPROFILE%\.ssh\oracle_a1.pub
 gh secret set NTFY_TOPIC
 ```
@@ -58,7 +54,7 @@ gh secret set NTFY_TOPIC
 - `OCPUS` (default `4`) and `MEMORY_GB` (default `24`) — e.g. setting `OCPUS=2` and `MEMORY_GB=12` often gives better odds of grabbing capacity, and you can scale up later.
 - `BOOT_GB` (default `50`).
 
-### 6. Start the workflow
+### 5. Start the workflow
 Open the **Actions** tab in GitHub, select **Grab Oracle A1 instance**, and click **Run workflow**.
 - Each run retries for up to 5 hours 45 minutes, then exits cleanly so the next scheduled run (every 6 hours) picks up automatically.
 - Once the VM is created (or detected as already existing), the workflow **disables itself automatically**.
@@ -93,7 +89,7 @@ cp config.env.example config.env
 nano config.env
 chmod +x create-instance.sh
 ```
-Fill in `COMPARTMENT_ID`, `SUBNET_ID`, `IMAGE_ID` (must be an **aarch64** / ARM64 image), and `SSH_PUBKEY_FILE`. Comments in `config.env.example` show where to find each value in the Console.
+Fill in `COMPARTMENT_ID`, `SUBNET_ID`, and `SSH_PUBKEY_FILE` (`IMAGE_ID` is optional and auto-detected as the newest Canonical Ubuntu 24.04 aarch64 image if left empty). Comments in `config.env.example` show where to find each value in the Console.
 
 ### 5. Run the script in the background
 Using `nohup`:
