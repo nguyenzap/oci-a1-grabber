@@ -1,0 +1,8 @@
+config.env
+*.log
+.instance-ready
+*.pem
+.oci/
+*.key
+*.pub
+.claude/
