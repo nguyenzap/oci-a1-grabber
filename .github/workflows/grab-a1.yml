@@ -60,8 +60,8 @@ jobs:
           COMPARTMENT_ID: ${{ secrets.OCI_TENANCY_OCID }}
           SUBNET_ID: ${{ secrets.OCI_SUBNET_ID }}
           IMAGE_ID: ${{ secrets.OCI_IMAGE_ID || '' }}
-          OCPUS: ${{ vars.OCPUS || '4' }}
-          MEMORY_GB: ${{ vars.MEMORY_GB || '24' }}
+          OCPUS: ${{ vars.OCPUS || '2' }}
+          MEMORY_GB: ${{ vars.MEMORY_GB || '12' }}
           BOOT_GB: ${{ vars.BOOT_GB || '50' }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           MAX_RUNTIME_SECONDS: '20700'

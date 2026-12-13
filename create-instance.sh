@@ -14,8 +14,8 @@ fi
 
 # Defaults
 DISPLAY_NAME="${DISPLAY_NAME:-oracle-free-a1}"
-OCPUS="${OCPUS:-4}"
-MEMORY_GB="${MEMORY_GB:-24}"
+OCPUS="${OCPUS:-2}"
+MEMORY_GB="${MEMORY_GB:-12}"
 BOOT_GB="${BOOT_GB:-50}"
 AVAILABILITY_DOMAINS="${AVAILABILITY_DOMAINS:-}"
 IMAGE_ID="${IMAGE_ID:-}"
@@ -74,13 +74,13 @@ for num_var in OCPUS MEMORY_GB BOOT_GB RETRY_SECONDS MAX_RUNTIME_SECONDS; do
   fi
 done
 
-# Safety guard: Pay-As-You-Go Always Free limits
-if (( OCPUS < 1 || OCPUS > 4 )); then
-  log "ERROR: Refusing to start: OCPUS=$OCPUS is outside Always Free limits (1..4)."
+# Safety guard: Always Free A1 limits (2 OCPU / 12 GB total)
+if (( OCPUS < 1 || OCPUS > 2 )); then
+  log "ERROR: Refusing to start: OCPUS=$OCPUS is outside Always Free limits (1..2)."
   exit 1
 fi
-if (( MEMORY_GB < 1 || MEMORY_GB > 24 )); then
-  log "ERROR: Refusing to start: MEMORY_GB=$MEMORY_GB is outside Always Free limits (1..24)."
+if (( MEMORY_GB < 1 || MEMORY_GB > 12 )); then
+  log "ERROR: Refusing to start: MEMORY_GB=$MEMORY_GB is outside Always Free limits (1..12)."
   exit 1
 fi
 if (( BOOT_GB < 47 || BOOT_GB > 200 )); then
