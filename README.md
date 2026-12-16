@@ -2,7 +2,7 @@
 
 This script keeps retrying `oci compute instance launch` until Oracle Cloud has capacity to create your Always Free `VM.Standard.A1.Flex` (ARM) VM.
 
-> **Pay-As-You-Go Warning:** Always Free limits are **2 OCPUs and 12 GB RAM total** (1,500 OCPU-hours and 9,000 GB-hours a month; it was 4 OCPU / 24 GB before) for `VM.Standard.A1.Flex`, and **200 GB total** block storage across all VMs (including boot volumes). Anything above these limits is billed. Before you start, set a budget alert in the OCI Console under **Billing & Cost Management > Budgets** (Billing > Budgets) so you get notified if any charges ever occur.
+> **Pay-As-You-Go Warning:** For `VM.Standard.A1.Flex`, Free Tier tenancies are limited to **2 OCPUs and 12 GB RAM total** (1,500 OCPU-hours and 9,000 GB-hours a month), while Pay As You Go tenancies are billed **$0 up to 4 OCPUs and 24 GB RAM** (3,000 OCPU-hours and 18,000 GB-hours a month). Block storage is **200 GB total** across all VMs (including boot volumes). Anything above these limits is billed. Before you start, set a budget alert in the OCI Console under **Billing & Cost Management > Budgets** (Billing > Budgets) so you get notified if any charges ever occur.
 
 ## Run on GitHub Actions (laptop can be off)
 
@@ -109,9 +109,9 @@ Install the **ntfy** app on your phone (or open `https://ntfy.sh` in a browser),
 ### 7. Clean up once the A1 VM is created
 The script exits automatically once the A1 VM is created (or if it already exists). You can verify the new VM in **Compute > Instances**, stop the script if it's still running (`pkill -f create-instance.sh`), and terminate the `E2.1.Micro` runner VM if you no longer need it.
 
-## Shrinking an existing VM to the free size
+## Resizing an existing VM (shrinking or growing)
 
-If your VM was made under the old 4 OCPU / 24 GB limit, it is now billed above 2 OCPU / 12 GB. Resizing it in the Console often fails with "Out of host capacity". `resize-instance.sh` retries the resize until Oracle accepts it, then the VM reboots.
+Free Tier tenancies are billed above 2 OCPU / 12 GB (1,500 OCPU-h / 9,000 GB-h), while Pay As You Go tenancies get up to 4 OCPU / 24 GB (3,000 OCPU-h / 18,000 GB-h) at $0. Resizing in the Console often fails with "Out of host capacity". `resize-instance.sh` retries the resize until Oracle accepts it, then the VM reboots.
 
-- **GitHub Actions:** the **Resize Oracle A1 instance to Always Free size** workflow (`resize-a1.yml`) uses the same `OCI_*` secrets as the grabber (no subnet or SSH key needed). It finds the VM by `DISPLAY_NAME` (default `oracle-free-a1`), or set an `OCI_INSTANCE_ID` secret. Run it from the Actions tab; it reruns every 6 hours and disables itself once the resize is done.
-- **Locally:** set `COMPARTMENT_ID` (or `INSTANCE_ID`) in `config.env` and run `bash resize-instance.sh`.
+- **GitHub Actions:** the **Resize Oracle A1 instance to Always Free size** workflow (`resize-a1.yml`) uses the same `OCI_*` secrets as the grabber (no subnet or SSH key needed), defaults to 2 OCPU / 12 GB, and can also grow a VM to 4 OCPU / 24 GB on Pay As You Go via repository variables `OCPUS` and `MEMORY_GB`. It finds the VM by `DISPLAY_NAME` (default `oracle-free-a1`), or set an `OCI_INSTANCE_ID` secret. Run it from the Actions tab; it reruns every 6 hours and disables itself once the resize is done.
+- **Locally:** set `COMPARTMENT_ID` (or `INSTANCE_ID`) in `config.env` (and optionally `OCPUS` / `MEMORY_GB`, up to `4` / `24` for Pay As You Go) and run `bash resize-instance.sh`.
