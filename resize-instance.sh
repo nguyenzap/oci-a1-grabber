@@ -37,9 +37,9 @@ for num_var in OCPUS MEMORY_GB RETRY_SECONDS MAX_RUNTIME_SECONDS; do
   [[ "${!num_var}" =~ ^[0-9]+$ ]] || { log "ERROR: '$num_var' must be a non-negative integer (got '${!num_var}')."; exit 1; }
 done
 
-# Always Free A1 limit: 2 OCPUs / 12 GB total (1,500 OCPU-h + 9,000 GB-h per month).
-if (( OCPUS < 1 || OCPUS > 2 || MEMORY_GB < 1 || MEMORY_GB > 12 )); then
-  log "ERROR: Refusing: ${OCPUS} OCPU / ${MEMORY_GB} GB is outside Always Free limits (max 2 OCPU / 12 GB)."
+# A1 limit: max 4 OCPUs / 24 GB (anything above 2 OCPU / 12 GB is free only on Pay As You Go: 3,000 OCPU-h + 18,000 GB-h/mo; Free Tier is 2 OCPU / 12 GB).
+if (( OCPUS < 1 || OCPUS > 4 || MEMORY_GB < 1 || MEMORY_GB > 24 )); then
+  log "ERROR: Refusing: ${OCPUS} OCPU / ${MEMORY_GB} GB exceeds max 4 OCPU / 24 GB (anything above 2 OCPU / 12 GB is free only on Pay As You Go)."
   exit 1
 fi
 
